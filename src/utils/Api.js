@@ -4,6 +4,13 @@ class Api {
     this._headers = headers;
   }
 
+  _checkResponse(res) {
+    if (res.ok) {
+      return res.json();
+    }
+    return Promise.reject(`Error: ${res.status}`);
+  }
+  
   getAppInfo() {
     return Promise.all([this.getInitialCards(),this.getUserInfo()]);
 
@@ -12,23 +19,14 @@ class Api {
   getInitialCards() {
    return fetch(`${this._baseUrl}/cards`, {
   headers: this._headers,
-}) .then((res) => {
-  if (res.ok) {
-    return res.json();
-  }
-return Promise.reject(`Error: ${res.status}`);
-});
+}) .then(this._checkResponse);
   }
 
   getUserInfo() {
     return fetch(`${this._baseUrl}/users/me`, {
       headers: this._headers,
-    }).then((res) => {
-      if (res.ok) {
-        return res.json();
-      }
-     return Promise.reject(`Error: ${res.status}`);
-    });
+    })
+    .then(this._checkResponse);
   }
 
     editUserInfo({ name, about}) {
@@ -39,12 +37,7 @@ return Promise.reject(`Error: ${res.status}`);
           name: name,
           about: about,
         }),
-      }).then((res) => {
-        if (res.ok) {
-          return res.json();
-        }
-       return Promise.reject(`Error: ${res.status}`);
-      });
+      }).then(this._checkResponse);
     }
 
     addNewCard({ name, link }) {
@@ -55,12 +48,7 @@ return Promise.reject(`Error: ${res.status}`);
           name: name,
           link: link,
         }),
-      }).then((res) => {
-        if (res.ok) {
-          return res.json();
-        }
-       return Promise.reject(`Error: ${res.status}`);
-      });
+      }).then(this._checkResponse);
     }
 
     editAvatarInfo( avatar ) {
@@ -70,24 +58,14 @@ return Promise.reject(`Error: ${res.status}`);
         body: JSON.stringify({
           avatar: avatar,
         }),
-      }).then((res) => {
-        if (res.ok) {
-          return res.json();
-        }
-       return Promise.reject(`Error: ${res.status}`);
-      });
-    }
+      }).then(this._checkResponse);
+    } 
 
     deleteCard(id) {
       return fetch(`${this._baseUrl}/cards/${id}`, {
         method: 'DELETE',
         headers: this._headers,
-      }).then((res) => {
-        if (res.ok) {
-          return res.json();
-        }
-       return Promise.reject(`Error: ${res.status}`);
-      }); 
+      }).then(this._checkResponse); 
     }
 
     changeLikeStatus(id, isLiked) {
@@ -95,7 +73,7 @@ return Promise.reject(`Error: ${res.status}`);
     method: isLiked ? "PUT" : "DELETE",
     headers: this._headers,
   }).then(this._checkResponse);
-  
+
   }
 }
 
