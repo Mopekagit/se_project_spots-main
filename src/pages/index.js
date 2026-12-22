@@ -3,7 +3,7 @@ import "../pages/index.css";
 import  Api  from "../utils/Api.js";
 import { setButtonText } from "../utils/helpers";
 
-
+let currentUserId;
 
 const api = new Api(
   "https://around-api.en.tripleten-services.com/v1",
@@ -16,12 +16,14 @@ const api = new Api(
 
 api
   .getAppInfo().then(([cards, userInfo]) => {
+    currentUserId = userInfo._id;
     cards.forEach((item) => {
     const cardElement = getCardElement(item);
     cardsList.append(cardElement);
     });
     profileNameEl.textContent = userInfo.name;
     profileDescriptionEl.textContent = userInfo.about;
+    profileAvatarEl.src = userInfo.avatar;
     
   })
   .catch(console.error);
@@ -107,13 +109,21 @@ const cardDeleteSubmit = (evt) => {
 };
 
 function handleLike(evt, id) {
-    const isLiked = evt.target.classList.contains("card__like-button_active")
+  const cardLikeBtnEl = evt.currentTarget;
+
+  const isLiked = cardLikeBtnEl.classList.contains(
+    "card__like-btn_active"
+  );
+
   api
-  .changeLikeStatus(id, !isLiked)
-  .then(() => {
-    evt.target.classList.toggle("card__like-button_active")
-  })
-  .catch(console.error);
+    .changeLikeStatus(id, !isLiked)
+    .then((data) => {
+      cardLikeBtnEl.classList.toggle(
+        "card__like-btn_active",
+        data.isLiked
+      );
+    })
+    .catch(console.error);
 }
 
 function getCardElement(data) {
@@ -126,12 +136,18 @@ function getCardElement(data) {
   cardTitleEl.textContent = data.name;
 
   const cardLikeBtnEl = cardElement.querySelector(".card__like-btn");
-  cardLikeBtnEl.addEventListener("click", (evt) =>  {
-    handleLike(evt,data._id);
-    cardLikeBtnEl.classList.toggle("card__like-btn_active");
 
+cardLikeBtnEl.addEventListener("click", (evt) => {
+  handleLike(evt, data._id);
 });
 
+const isLiked = Array.isArray(data.likes) &&
+  data.likes.some((like) => like._id === currentUserId);
+
+cardLikeBtnEl.classList.toggle(
+  "card__like-btn_active",
+  data.isLiked
+);
 
   const cardDeleteBtnEl = cardElement.querySelector(".card__delete-btn");
   cardDeleteBtnEl.addEventListener("click", () => {
@@ -255,6 +271,7 @@ avatarForm.addEventListener("submit", handleAvatarSubmit);
 
 function handleAddCardSubmit(evt) {
   evt.preventDefault();
+
   setButtonText(newPostSubmitBtn, true);
 
   const inputValues = {
@@ -267,7 +284,15 @@ function handleAddCardSubmit(evt) {
     .then((data) => {
       const cardElement = getCardElement(data);
       cardsList.prepend(cardElement);
-      evt.target.reset();
+
+      newPostForm.reset();
+
+      resetValidation(
+        newPostForm,
+        [newPostCaptionInput, newPostImageLinkInput],
+        settings
+      );
+
       closeModal(newPostModal);
     })
     .catch(console.error)
